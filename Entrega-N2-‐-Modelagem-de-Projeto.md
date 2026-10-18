@@ -3,206 +3,172 @@
 **Sistema:** Plataforma "Minha Refeição"  
 **Cenário de Uso:** Assinar Plano de Refeições  
 **Disciplina:** Projeto de Software (Ciência da Computação - Universidade Presbiteriana Mackenzie)  
-Integrantes: Giovani de Oliveira Cestari Ra: 10738542. / Guilherme Ruotolo da Costa Ra: 10736376. / Julio Cesar Nunes Mechi Ra: 10737836.
+**Professora:** Ana Claudia Rossi  
+**Integrantes:**  
+* Giovani de Oliveira Cestari — RA: 10738542  
+* Guilherme Ruotolo da Costa — RA: 10736376  
+* Julio Cesar Nunes Mechi — RA: 10737836  
+
 ---
 
-## 1. Introdução e Escopo da N2
-Esta documentação cobre os artefatos de modelagem dinâmica e de projeto detalhado para o cenário de uso **"Assinar Plano de Refeições"**. Evoluindo a visão conceitual de domínio da N1, a N2 apresenta o comportamento dinâmico do sistema através do **Diagrama de Sequência** e a arquitetura estrutural refinada no **Diagrama de Classes de Projeto**, contemplando controladores, serviços, classes de domínio e o mapeamento rigoroso de métodos e mensagens.
+## 1. Introdução e Evolução Arquitetural (Feedback N1 → N2)
+
+Esta documentação apresenta a modelagem dinâmica (**Diagrama de Sequência**) e a modelagem estrutural detalhada (**Diagrama de Classes de Projeto**) para o cenário de uso **"Assinar Plano de Refeições"**. 
+
+Para garantir total rigor técnico com o padrão UML e atender integralmente aos apontamentos realizados na avaliação da N1 e aos conceitos ministrados em aula, o modelo recebeu os seguintes refinamentos:
+1. **Generalização e Especialização (Herança e Polimorfismo):** Em substituição ao uso simples de enumeradores para as categorias do cardápio, aplicou-se o relacionamento de herança (`<|--`) com a superclasse abstrata `Refeicao` (com visibilidade protegida `#` nos atributos herdados) e suas subclasses especializadas `PratoPrincipal`, `Acompanhamento` e `Sobremesa`, incluindo sobrescrita do método polimórfico `+obterDescricaoCategoria()`.
+2. **Inclusão da Classe `CodigoConfirmacao` e Atributo `valor` em `Pagamento`:** O processo de validação do celular via SMS passa a ser formalmente representado pela classe `CodigoConfirmacao` (composição com `Assinante`), e a classe `Pagamento` explicita o atributo `-valor: Double` além de sua associação com `CartaoCredito` e `OperadoraCartaoService`.
+3. **Refinamento de Multiplicidades, Composição e Agregação:** Ajustaram-se as cardinalidades para `Assinatura` (`*`) → `Endereco` (`1`), indicando que um endereço pode receber múltiplas assinaturas, e `Assinatura` (`1`) *→ `Pedido` (`1..*`). Aplicou-se **Composição** (`*-->`) em `Assinatura`–`Pedido`, `Pedido`–`ItemPedido` e `Assinante`–`CodigoConfirmacao`, além de **Agregação** (`o-->`) em `Cardapio`–`Refeicao`.
 
 ---
 
 ## 2. Diagrama de Sequência (Cenário: Assinar Plano de Refeições)
 
-O diagrama abaixo modela a interação síncrona e assíncrona entre o Ator (`Assinante`), as interfaces de tela (`Screens`), as classes de controle (`Controller`) e os serviços de backend (`Service` / `Database`), respondendo cronologicamente aos estímulos gerados durante o fluxo completo da assinatura.
+O diagrama de sequência abaixo detalha cronologicamente os estímulos gerados pelo ator `Assinante`, a recepção pela classe de fronteira (`TelaAssinaturaUI`), a coordenação realizada pelo controlador (`AssinaturaController`) e a distribuição de mensagens entre todos os objetos de domínio e serviços externos.
 
-### Código PlantUML do Diagrama de Sequência
+> **[ARRASTE E SOLTE AQUI A IMAGEM PNG GERADA DO DIAGRAMA DE SEQUÊNCIA]**
 
+### Detalhamento dos Estímulos e Troca de Mensagens por Etapa:
+1. **Autenticação (Passos 1 a 12):** O ator informa o celular e solicita o SMS. A fronteira aciona `solicitarCodigoSMS(celular)` no controlador, que instancia `c: CodigoConfirmacao` (`criarCodigo`). Em seguida, o ator envia o código de 6 dígitos; o controlador invoca `validar(codigoInformado)` em `CodigoConfirmacao` e `autenticar()` em `a: Assinante`.
+2. **Seleção de Plano e Preferências (Passos 13 a 21):** Ao escolher o plano e as restrições alimentares, o controlador executa `iniciarAssinatura()`, delegando a `Assinante` o método `vincularPreferencias()`, instanciando `as: Assinatura` (que compõe o `pe: Pedido` inicial em elaboração) e consultando `ca: Cardapio` através de `buscarRefeicoesCompativeis()`.
+3. **Montagem do Cardápio Dinâmico (Passos 22 a 29):** Dentro de um fragmento de repetição (`loop`), cada seleção de prato dispara `adicionarItemAoPedido()`. O controlador delega ao objeto `pe: Pedido` (`adicionarItem()`), que instancia `ip: ItemPedido`, calcula o subtotal de porções e executa `validarLimiteRefeicoes(limitePlano)`.
+4. **Checkout e Endereço (Passos 30 a 37):** O ator preenche os dados de entrega. O controlador instancia `en: Endereco`, executa `validarCEP()`, associa o endereço à assinatura (`vincularEndereco()`) e invoca `calcularValorTotal()`.
+5. **Pagamento, Autorização e Persistência (Passos 38 a 54):** O ator confirma os dados do cartão. O controlador instancia `cc: CartaoCredito` (`validarDadosCartao()`) e `pg: Pagamento` (`criar(valorTotal, cartaoValido)`), acionando o serviço `OperadoraCartaoService` via `autorizarTransacao(pagamento)`. Com o retorno positivo, confirma a autorização no pagamento (`confirmarAutorizacao()`), aprova o pedido (`aprovarPedido()`), ativa a assinatura (`ativarAssinatura()` e `gerarProtocoloEPrevisaoEntrega()`) e persiste o agregado em `AssinaturaRepository` (`salvar(assinatura)`).
+
+<details>
+<summary><b>Clique para expandir o código-fonte PlantUML do Diagrama de Sequência</b></summary>
 
 ```plantuml
 @startuml
 autonumber
 skinparam BoxPadding 10
 skinparam ParticipantPadding 10
-
-actor Assinante as Ator
-participant "ScreenAuth" as UIAuth
-participant "ScreenPlans" as UIPlans
-participant "ScreenPreferences" as UIPreferences
-participant "ScreenMenu" as UIMenu
-participant "ScreenCheckout" as UICheckout
-participant "ScreenPayment" as UIPayment
-participant "AssinaturaController" as Controller
-participant "AssinaturaService" as Service
-database "Database" as DB
-
-== Passo 1: Autenticação ==
-Ator -> UIAuth: Informa celular e clica "Enviar SMS"
-UIAuth -> Controller: solicitarCodigoSMS(celular)
-Controller --> UIAuth: SMS enviado (Simulação)
-Ator -> UIAuth: Insere código de 6 dígitos e clica "Validar"
-UIAuth -> Controller: validarCodigo(celular, codigo)
-Controller --> UIAuth: Autenticação Aprovada
-
-== Passo 2 & 3: Planos e Preferências ==
-Ator -> UIPlans: Seleciona Plano (ex: Mensal - 20 refeições)
-UIPlans -> Controller: selecionarPlano(idPlano)
-Ator -> UIPreferences: Seleciona Preferência (ex: Vegetariana)
-UIPreferences -> Controller: salvarPreferencia(tipoPreferencia)
-
-== Passo 4: Cardápio Dinâmico ==
-Ator -> UIMenu: Navega nas abas e adiciona pratos (Respeitando limite)
-UIMenu -> Controller: adicionarItemPedido(refeicaoId, quantidade)
-Controller --> UIMenu: Atualiza barra de progresso (remaining)
-
-== Passo 5 & 6: Checkout e Pagamento ==
-Ator -> UICheckout: Preenche Endereço e avança
-UICheckout -> Controller: salvarEndereco(dadosEndereco)
-Ator -> UIPayment: Insere dados do Cartão e clica "Confirmar Assinatura"
-UIPayment -> Controller: processarPagamento(dadosCartao, valorTotal)
-Controller -> Service: autorizarTransacao(pagamento)
-Service --> Controller: Transação Autorizada (Status: ATIVA)
-Controller -> DB: persistirAssinatura(assinatura, itens, pagamento)
-DB --> Controller: Protocolo Gerado (ex: MR-49066141)
-
-== Passo 7: Confirmação de Sucesso ==
-Controller --> UIPayment: Retorna dados de sucesso e protocolo
-UIPayment --> Ator: Exibe tela de confirmação, protocolo e previsão (D+3)
-
-@enduml
-```
-## 3. Diagrama de Classes de Projeto
-Evoluindo a modelagem estrutural anterior, o Diagrama de Classes de Projeto introduz as novas classes estruturais exigidas para a arquitetura em camadas (Controladores e Serviços), exibe a tipagem forte via Enums, aplica corretamente a Composição estrutural (*-->) entre Assinatura e Item do Pedido, e consolida os métodos mapeados diretamente a partir das mensagens do Diagrama de Sequência.
-
-Código PlantUML do Diagrama de Classes de Projeto
-```@startuml
-skinparam classAttributeIconSize 0
 skinparam monochrome true
-hide circle
+skinparam sequenceMessageAlign center
 
-' --- ENUMS ---
-enum PreferenciaAlimentar {
-  TRADICIONAL
-  VEGETARIANA
-  SEM_LACTOSE
-  LOW_CARB
-}
+actor "Assinante" as Ator
+boundary "Boundary: TelaAssinaturaUI" as UI
+control "Control: AssinaturaController" as Controller
+entity "c: CodigoConfirmacao" as Codigo
+entity "a: Assinante" as AssinanteObj
+entity "ca: Cardapio" as CardapioObj
+entity "as: Assinatura" as AssinaturaObj
+entity "pe: Pedido" as PedidoObj
+entity "ip: ItemPedido" as ItemObj
+entity "en: Endereco" as EnderecoObj
+entity "pg: Pagamento" as PagamentoObj
+entity "cc: CartaoCredito" as CartaoObj
+control "Service: OperadoraCartaoService" as Operadora
+database "Repository: AssinaturaRepository" as Repo
 
-enum CategoriaRefeicao {
-  PRATO_PRINCIPAL
-  ACOMPANHAMENTO
-  SOBREMESA
-}
+== Passo 1: Autenticação por Celular e Código SMS ==
+Ator -> UI: informarCelular(celular)
+UI -> Controller: solicitarCodigoSMS(celular)
+Controller -> Codigo **: criarCodigo(celular)
+activate Codigo
+Codigo --> Controller: codigoGerado
+deactivate Codigo
+Controller --> UI: confirmarEnvioSMS()
 
-enum Periodicidade {
-  SEMANAL
-  MENSAL
-}
+Ator -> UI: inserirCodigoSMS(codigoInformado)
+UI -> Controller: validarCodigoSMS(celular, codigoInformado)
+Controller -> Codigo: validar(codigoInformado)
+activate Codigo
+Codigo --> Controller: true (validado)
+deactivate Codigo
+Controller -> AssinanteObj: autenticar()
+activate AssinanteObj
+AssinanteObj --> Controller: true
+deactivate AssinanteObj
+Controller --> UI: exibirPlanosDisponiveis()
 
-' --- CONTROLADORES E SERVIÇOS (Novas classes de projeto) ---
-class AssinaturaController {
-  + solicitarCodigoSMS(celular: String): Boolean
-  + validarCodigo(celular: String, codigo: String): Boolean
-  + selecionarPlano(idPlano: String): void
-  + adicionarItemPedido(refeicaoId: String, quantidade: Integer): void
-  + processarPagamento(dadosCartao: Map, valorTotal: Double): String
-}
+== Passo 2 e 3: Seleção de Plano e Preferências Alimentares ==
+Ator -> UI: escolherPlanoEPreferencias(idPlano, listaPreferencias)
+UI -> Controller: iniciarAssinatura(idAssinante, idPlano, listaPreferencias)
+Controller -> AssinanteObj: vincularPreferencias(listaPreferencias)
+activate AssinanteObj
+AssinanteObj --> Controller: ok
+deactivate AssinanteObj
+Controller -> AssinaturaObj **: criar(assinante, plano)
+activate AssinaturaObj
+AssinaturaObj -> PedidoObj **: criarPedidoInicial()
+AssinaturaObj --> Controller: assinaturaEmElaboracao
+deactivate AssinaturaObj
+Controller -> CardapioObj: buscarRefeicoesCompativeis(listaPreferencias)
+activate CardapioObj
+CardapioObj --> Controller: catalogoFiltrado
+deactivate CardapioObj
+Controller --> UI: exibirCardapioPersonalizado(catalogoFiltrado, limitePlano)
 
-class AssinaturaService {
-  + autorizarTransacao(pagamento: Pagamento): Boolean
-  + gerarProtocolo(): String
-}
+== Passo 4: Montagem do Cardápio (Prato Principal, Acompanhamento, Sobremesa) ==
+loop Enquanto totalSelecionado < limiteRefeicoesPlano
+    Ator -> UI: selecionarRefeicao(idRefeicao, quantidade)
+    UI -> Controller: adicionarItemAoPedido(idRefeicao, quantidade)
+    Controller -> PedidoObj: adicionarItem(refeicao, quantidade)
+    activate PedidoObj
+    PedidoObj -> ItemObj **: criar(refeicao, quantidade)
+    activate ItemObj
+    ItemObj -> ItemObj: calcularSubtotalPorcoes()
+    ItemObj --> PedidoObj: itemCriado
+    deactivate ItemObj
+    PedidoObj -> PedidoObj: validarLimiteRefeicoes(limitePlano)
+    PedidoObj --> Controller: saldoRestanteAtualizado
+    deactivate PedidoObj
+    Controller --> UI: atualizarBarraProgresso(saldoRestanteAtualizado)
+end
 
-' --- CLASSES DE DOMÍNIO COM MÉTODOS MAPEADOS ---
-class Assinante {
-  - id: Long
-  - celular: String
-  - ativo: Boolean
-  + autenticar(): Boolean
-}
+== Passo 5: Resumo do Pedido e Endereço de Entrega ==
+Ator -> UI: informarEnderecoEntrega(logradouro, numero, complemento, bairro, cidade, uf, cep)
+UI -> Controller: definirEnderecoEntrega(dadosEndereco)
+Controller -> EnderecoObj **: criar(dadosEndereco)
+activate EnderecoObj
+EnderecoObj -> EnderecoObj: validarCEP()
+EnderecoObj --> Controller: enderecoValido
+deactivate EnderecoObj
+Controller -> AssinaturaObj: vincularEndereco(enderecoValido)
+activate AssinaturaObj
+AssinaturaObj -> AssinaturaObj: calcularValorTotal()
+AssinaturaObj --> Controller: resumoAssinatura
+deactivate AssinaturaObj
+Controller --> UI: exibirResumoParaPagamento(resumoAssinatura)
 
-class Endereco {
-  - logradouro: String
-  - numero: String
-  - complemento: String
-  - bairro: String
-  - cidade: String
-  - uf: String
-  - cep: String
-  + validarCEP(): Boolean
-}
+== Passo 6 e 7: Pagamento, Autorização Externa e Confirmação ==
+Ator -> UI: confirmarPagamento(numeroCartao, nomeTitular, validade)
+UI -> Controller: processarPagamentoAssinatura(numeroCartao, nomeTitular, validade)
+Controller -> CartaoObj **: criar(numeroCartao, nomeTitular, validade)
+activate CartaoObj
+CartaoObj -> CartaoObj: validarDadosCartao()
+CartaoObj --> Controller: cartaoValido
+deactivate CartaoObj
 
-class Plano {
-  - id: String
-  - tipo: Periodicidade
-  - quantidadeRefeicoes: Integer
-  - diasDuracao: String
-  - valor: Double
-  - destaque: Boolean
-  + calcularDesconto(): Double
-}
+Controller -> PagamentoObj **: criar(valorTotal, cartaoValido)
+activate PagamentoObj
+Controller -> Operadora: autorizarTransacao(pagamento)
+activate Operadora
+Operadora --> Controller: true (Autorizado)
+deactivate Operadora
 
-class Refeicao {
-  - id: String
-  - nome: String
-  - calorias: Integer
-  - tagNutricional: String
-  - imagemUrl: String
-  - categoria: CategoriaRefeicao
-  + verificarCompatibilidade(pref: PreferenciaAlimentar): Boolean
-}
+Controller -> PagamentoObj: confirmarAutorizacao()
+PagamentoObj --> Controller: statusAutorizado
+deactivate PagamentoObj
 
-class Assinatura {
-  - protocolo: String
-  - dataCriacao: Date
-  - dataPrevisaoEntrega: Date
-  - status: String
-  - valorTotal: Double
-  + calcularValorTotal(): Double
-  + ativarAssinatura(): void
-}
+Controller -> PedidoObj: aprovarPedido()
+activate PedidoObj
+PedidoObj --> Controller: statusAprovado
+deactivate PedidoObj
 
-class ItemPedido {
-  - quantidade: Integer
-  + atualizarQuantidade(qtd: Integer): void
-}
+Controller -> AssinaturaObj: ativarAssinatura()
+activate AssinaturaObj
+AssinaturaObj -> AssinaturaObj: gerarProtocoloEPrevisaoEntrega()
+AssinaturaObj --> Controller: protocoloGerado
+deactivate AssinaturaObj
 
-class Pagamento {
-  - nomeCartao: String
-  - numeroCartaoMascara: String
-  - validade: String
-  - dataHoraTransacao: Date
-  - status: String
-  + executarPagamento(): Boolean
-}
+Controller -> Repo: salvar(assinatura)
+activate Repo
+Repo --> Controller: confirmacaoPersistencia
+deactivate Repo
 
-' --- RELACIONAMENTOS DE PROJETO ---
-AssinaturaController --> AssinaturaService : utiliza
-AssinaturaController ..> Assinatura : gerencia
-
-Assinante "1" --> "1..*" Endereco : possui >
-Assinante "1" --> "0..*" Assinatura : realiza >
-Assinante "1" --> "1..*" PreferenciaAlimentar : possui >
-
-Assinatura "*" --> "1" Plano : regida por >
-Assinatura "1" --> "1" Endereco : entrega em >
-Assinatura "1" *--> "1..*" ItemPedido : contém >
-Assinatura "1" --> "1" Pagamento : confirmada por >
-
-ItemPedido "*" --> "1" Refeicao : referente a >
-Refeicao "*" --> "1..*" PreferenciaAlimentar : compatível com >
+Controller --> UI: retornarConfirmacaoSucesso(protocoloGerado, previsaoPrimeiraEntrega)
+UI --> Ator: exibirTelaSucesso(protocoloGerado, previsaoPrimeiraEntrega)
 
 @enduml
-```
-PlantUml:
-<img width="970" height="811" alt="image" src="https://github.com/user-attachments/assets/65d7c88b-f4fc-462b-8e10-d94646074616" />
-
-## 4. Rastreabilidade e Mapeamento (Critérios da Avaliação)
-A tabela abaixo detalha o mapeamento técnico direto entre as mensagens dinâmicas identificadas no Diagrama de Sequência e os métodos correspondentes nas classes de projeto:
-<img width="1045" height="175" alt="image" src="https://github.com/user-attachments/assets/18388339-2273-48b2-834c-f5cf6a80edec" />
-
-Decisões Arquiteturais e Padrões UML Aplicados:
-Separação de Responsabilidades (MVC): Introdução explícita de AssinaturaController para isolar a lógica de interface e de AssinaturaService para as regras de negócio de transação.
-
-Composição Estrutural Rigorosa: A relação entre Assinatura e Item do Pedido mantém o losango preenchido de composição, garantindo que os itens dependem estritamente do ciclo de vida da assinatura.
-
-Tipagem Forte e Enums: Conservação das enumerações (PreferenciaAlimentar, CategoriaRefeicao, Periodicidade) para validação de estados consistentes.
