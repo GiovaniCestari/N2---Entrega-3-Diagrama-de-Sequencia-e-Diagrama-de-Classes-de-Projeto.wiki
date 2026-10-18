@@ -54,6 +54,7 @@ Para garantir máxima nitidez visual na Wiki sem perda de resolução, o quadro 
 O Diagrama de Classes de Projeto consolida as classes de domínio refinadas, as novas classes de projeto identificadas a partir do Diagrama de Sequência (`TelaAssinatura <<Fronteira>>`, `OperadoraCartao <<Fronteira>>`, `CtrlAssinatura <<Controller>>`, `CatalogoRefeicoes <<Collection>>`, `ColecaoItensPedido <<Collection>>`), a hierarquia de herança de `Refeicao` e o mapeamento exato de todos os métodos das mensagens.
 
 
+![img4plantum](https://github.com/user-attachments/assets/bba59693-7c35-4958-b59c-98d198a52459)
 
 
 ---
