@@ -26,7 +26,7 @@ Para garantir total rigor técnico com o padrão UML e atender integralmente aos
 
 O diagrama de sequência abaixo detalha cronologicamente os estímulos gerados pelo ator `Assinante`, a recepção pela classe de fronteira (`TelaAssinaturaUI`), a coordenação realizada pelo controlador (`AssinaturaController`) e a distribuição de mensagens entre todos os objetos de domínio e serviços externos.
 
-> **[ARRASTE E SOLTE AQUI A IMAGEM PNG GERADA DO DIAGRAMA DE SEQUÊNCIA]**
+> **[<img width="1990" height="1917" alt="image" src="https://github.com/user-attachments/assets/e1ff8ebc-bc92-46f6-a996-e73b1f643d4d" />]**
 
 ### Detalhamento dos Estímulos e Troca de Mensagens por Etapa:
 1. **Autenticação (Passos 1 a 12):** O ator informa o celular e solicita o SMS. A fronteira aciona `solicitarCodigoSMS(celular)` no controlador, que instancia `c: CodigoConfirmacao` (`criarCodigo`). Em seguida, o ator envia o código de 6 dígitos; o controlador invoca `validar(codigoInformado)` em `CodigoConfirmacao` e `autenticar()` em `a: Assinante`.
