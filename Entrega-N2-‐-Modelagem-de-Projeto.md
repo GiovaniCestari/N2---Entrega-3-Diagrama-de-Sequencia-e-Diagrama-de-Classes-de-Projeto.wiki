@@ -43,7 +43,7 @@ Para garantir máxima nitidez visual na Wiki sem perda de resolução, o quadro 
 ### 2.3. Parte 3 — Pagamento, Autorização na Operadora (`alt`) e Confirmação (Passos 43 a 58)
 
 
-![plantumimg2](https://github.com/user-attachments/assets/f397627d-73db-4acb-8b54-6a57f9641e9f)
+![img3plantum](https://github.com/user-attachments/assets/04a91859-c49d-4574-930c-902c7822818f)
 
 
 
@@ -53,7 +53,7 @@ Para garantir máxima nitidez visual na Wiki sem perda de resolução, o quadro 
 
 O Diagrama de Classes de Projeto consolida as classes de domínio refinadas, as novas classes de projeto identificadas a partir do Diagrama de Sequência (`TelaAssinatura <<Fronteira>>`, `OperadoraCartao <<Fronteira>>`, `CtrlAssinatura <<Controller>>`, `CatalogoRefeicoes <<Collection>>`, `ColecaoItensPedido <<Collection>>`), a hierarquia de herança de `Refeicao` e o mapeamento exato de todos os métodos das mensagens.
 
-![img3plantum](https://github.com/user-attachments/assets/04a91859-c49d-4574-930c-902c7822818f)
+
 
 
 ---
