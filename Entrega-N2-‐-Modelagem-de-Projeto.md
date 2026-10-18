@@ -16,7 +16,7 @@ Esta documentação cobre os artefatos de modelagem dinâmica e de projeto detal
 O diagrama abaixo modela a interação síncrona e assíncrona entre o Ator (`Assinante`), as interfaces de tela (`Screens`), as classes de controle (`Controller`) e os serviços de backend (`Service` / `Database`), respondendo cronologicamente aos estímulos gerados durante o fluxo completo da assinatura.
 
 ### Código PlantUML do Diagrama de Sequência
-*(Você pode renderizar este código e substituir pela imagem na Wiki)*
+
 
 ```plantuml
 @startuml
@@ -69,7 +69,7 @@ Controller --> UIPayment: Retorna dados de sucesso e protocolo
 UIPayment --> Ator: Exibe tela de confirmação, protocolo e previsão (D+3)
 
 @enduml
-
+```
 ## 3. Diagrama de Classes de Projeto
 Evoluindo a modelagem estrutural anterior, o Diagrama de Classes de Projeto introduz as novas classes estruturais exigidas para a arquitetura em camadas (Controladores e Serviços), exibe a tipagem forte via Enums, aplica corretamente a Composição estrutural (*-->) entre Assinatura e Item do Pedido, e consolida os métodos mapeados diretamente a partir das mensagens do Diagrama de Sequência.
 
