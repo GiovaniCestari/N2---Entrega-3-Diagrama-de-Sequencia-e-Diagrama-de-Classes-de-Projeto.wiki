@@ -11,165 +11,85 @@
 
 ---
 
-## 1. Introdução e Evolução Arquitetural (Feedback N1 → N2)
+## 1. Alinhamento Metodológico (Material de Apoio da Aula + Correções da N1)
 
-Esta documentação apresenta a modelagem dinâmica (**Diagrama de Sequência**) e a modelagem estrutural detalhada (**Diagrama de Classes de Projeto**) para o cenário de uso **"Assinar Plano de Refeições"**. 
+Esta documentação apresenta o **Diagrama de Sequência** e o **Diagrama de Classes de Projeto** para o cenário de uso **"Assinar Plano de Refeições"**, seguindo rigorosamente a notação de Bezerra (2015) e Fowler (2005) apresentada no material de apoio da disciplina:
 
-Para garantir total rigor técnico com o padrão UML e atender integralmente aos apontamentos realizados na avaliação da N1 e aos conceitos ministrados em aula, o modelo recebeu os seguintes refinamentos:
-1. **Generalização e Especialização (Herança e Polimorfismo):** Em substituição ao uso simples de enumeradores para as categorias do cardápio, aplicou-se o relacionamento de herança (`<|--`) com a superclasse abstrata `Refeicao` (com visibilidade protegida `#` nos atributos herdados) e suas subclasses especializadas `PratoPrincipal`, `Acompanhamento` e `Sobremesa`, incluindo sobrescrita do método polimórfico `+obterDescricaoCategoria()`.
-2. **Inclusão da Classe `CodigoConfirmacao` e Atributo `valor` em `Pagamento`:** O processo de validação do celular via SMS passa a ser formalmente representado pela classe `CodigoConfirmacao` (composição com `Assinante`), e a classe `Pagamento` explicita o atributo `-valor: Double` além de sua associação com `CartaoCredito` e `OperadoraCartaoService`.
-3. **Refinamento de Multiplicidades, Composição e Agregação:** Ajustaram-se as cardinalidades para `Assinatura` (`*`) → `Endereco` (`1`), indicando que um endereço pode receber múltiplas assinaturas, e `Assinatura` (`1`) *→ `Pedido` (`1..*`). Aplicou-se **Composição** (`*-->`) em `Assinatura`–`Pedido`, `Pedido`–`ItemPedido` e `Assinante`–`CodigoConfirmacao`, além de **Agregação** (`o-->`) em `Cardapio`–`Refeicao`.
+1. **Padrão Arquitetural Fronteira–Controller–Entidade (Áreas Sombreadas):** Conforme o material de apoio (*Modelo de Interação - Diagrama de Sequência*), os participantes foram organizados nas três áreas sombreadas (`Fronteira`, `Controller` e `Entidade`), utilizando os estereótipos `<<Fronteira>>` (`viewAssinatura : TelaAssinatura` e `opCartao : OperadoraCartao`), `<<Controller>>` (`ctrlAssinatura : CtrlAssinatura`), `<<Entidade>>` e `<<Collection>>`.
+2. **Representação Explícita de Coleções (`<<Collection>>`):** De acordo com a seção *"Representação de Coleção de Objetos"* do material de apoio, foram modelados os multiobjetos `<<Collection>> : Refeicao` (`CatalogoRefeicoes`) e `<<Collection>> : ItemPedido` (`ColecaoItensPedido`) para representar a filtragem de pratos no cardápio e a inserção iterativa de itens no pedido.
+3. **Instanciação Dinâmica (`<<create>>`), Condições de Guarda e Fragmentos UML 2.0:** Os objetos criados durante o cenário (`CodigoConfirmacao`, `Assinatura`, `Pedido`, `ItemPedido`, `Endereco`, `CartaoCredito`, `Pagamento`) nascem no ponto exato da interação através da mensagem tracejada `<<create>>` apontando para a cabeça da linha de vida. Empregaram-se os operadores `opt [validado == true]`, `loop [totalSelecionado < limiteRefeicoesPlano]` e `alt [autorizado == true / false]`, bem como a sintaxe formal de retorno (`v := metodo()`).
+4. **Atendimento Integral ao Feedback da N1:**
+   * **Generalização/Especialização (Herança):** `Refeicao` foi modelada como superclasse abstrata (atributos `#` protegidos) especializada nas subclasses `PratoPrincipal`, `Acompanhamento` e `Sobremesa`.
+   * **Novas Classes e Atributos do Domínio:** Inclusão formal da classe `CodigoConfirmacao` (com atributos de controlo do SMS) e do atributo `-valor: Double` na classe `Pagamento`.
+   * **Multiplicidades e Composição/Agregação:** Ajuste de `Assinatura` (`*`) → `Endereco` (`1`) e `Assinatura` (`1`) *→ `Pedido` (`1..*`), aplicando **Composição** (`*-->`) em `Pedido`–`ColecaoItensPedido`–`ItemPedido` e **Agregação** (`o-->`) em `Cardapio`–`CatalogoRefeicoes`–`Refeicao`.
 
 ---
 
 ## 2. Diagrama de Sequência (Cenário: Assinar Plano de Refeições)
 
-O diagrama de sequência abaixo detalha cronologicamente os estímulos gerados pelo ator `Assinante`, a recepção pela classe de fronteira (`TelaAssinaturaUI`), a coordenação realizada pelo controlador (`AssinaturaController`) e a distribuição de mensagens entre todos os objetos de domínio e serviços externos.
+Para garantir máxima nitidez visual na Wiki sem perda de resolução, o quadro de interação (`sd`) foi estruturado em 3 blocos sequenciais contínuos (Passos 1 a 58).
 
-<img width="2258" height="1298" alt="image" src="https://github.com/user-attachments/assets/d81ca841-2755-4ab6-b66e-3b2c0dd2ca00" />
+### 2.1. Parte 1 — Autenticação SMS, Seleção de Plano, Preferências e Filtro na Coleção (Passos 1 a 24)
 
+ARRASTE_A_IMAGEM_1_PNG_AQUI_EM_LINHA_LIMPA
 
-### Detalhamento dos Estímulos e Troca de Mensagens por Etapa:
-1. **Autenticação (Passos 1 a 12):** O ator informa o celular e solicita o SMS. A fronteira aciona `solicitarCodigoSMS(celular)` no controlador, que instancia `c: CodigoConfirmacao` (`criarCodigo`). Em seguida, o ator envia o código de 6 dígitos; o controlador invoca `validar(codigoInformado)` em `CodigoConfirmacao` e `autenticar()` em `a: Assinante`.
-2. **Seleção de Plano e Preferências (Passos 13 a 21):** Ao escolher o plano e as restrições alimentares, o controlador executa `iniciarAssinatura()`, delegando a `Assinante` o método `vincularPreferencias()`, instanciando `as: Assinatura` (que compõe o `pe: Pedido` inicial em elaboração) e consultando `ca: Cardapio` através de `buscarRefeicoesCompativeis()`.
-3. **Montagem do Cardápio Dinâmico (Passos 22 a 29):** Dentro de um fragmento de repetição (`loop`), cada seleção de prato dispara `adicionarItemAoPedido()`. O controlador delega ao objeto `pe: Pedido` (`adicionarItem()`), que instancia `ip: ItemPedido`, calcula o subtotal de porções e executa `validarLimiteRefeicoes(limitePlano)`.
-4. **Checkout e Endereço (Passos 30 a 37):** O ator preenche os dados de entrega. O controlador instancia `en: Endereco`, executa `validarCEP()`, associa o endereço à assinatura (`vincularEndereco()`) e invoca `calcularValorTotal()`.
-5. **Pagamento, Autorização e Persistência (Passos 38 a 54):** O ator confirma os dados do cartão. O controlador instancia `cc: CartaoCredito` (`validarDadosCartao()`) e `pg: Pagamento` (`criar(valorTotal, cartaoValido)`), acionando o serviço `OperadoraCartaoService` via `autorizarTransacao(pagamento)`. Com o retorno positivo, confirma a autorização no pagamento (`confirmarAutorizacao()`), aprova o pedido (`aprovarPedido()`), ativa a assinatura (`ativarAssinatura()` e `gerarProtocoloEPrevisaoEntrega()`) e persiste o agregado em `AssinaturaRepository` (`salvar(assinatura)`).
+### 2.2. Parte 2 — Montagem do Cardápio (`loop` + `<<Collection>>`) e Endereço de Entrega (Passos 25 a 42)
 
-<details>
-<summary><b>Clique para expandir o código-fonte PlantUML do Diagrama de Sequência</b></summary>
+ARRASTE_A_IMAGEM_2_PNG_AQUI_EM_LINHA_LIMPA
 
-```plantuml
-@startuml
-autonumber
-skinparam BoxPadding 10
-skinparam ParticipantPadding 10
-skinparam monochrome true
-skinparam sequenceMessageAlign center
+### 2.3. Parte 3 — Pagamento, Autorização na Operadora (`alt`) e Confirmação (Passos 43 a 58)
 
-actor "Assinante" as Ator
-boundary "Boundary: TelaAssinaturaUI" as UI
-control "Control: AssinaturaController" as Controller
-entity "c: CodigoConfirmacao" as Codigo
-entity "a: Assinante" as AssinanteObj
-entity "ca: Cardapio" as CardapioObj
-entity "as: Assinatura" as AssinaturaObj
-entity "pe: Pedido" as PedidoObj
-entity "ip: ItemPedido" as ItemObj
-entity "en: Endereco" as EnderecoObj
-entity "pg: Pagamento" as PagamentoObj
-entity "cc: CartaoCredito" as CartaoObj
-control "Service: OperadoraCartaoService" as Operadora
-database "Repository: AssinaturaRepository" as Repo
+ARRASTE_A_IMAGEM_3_PNG_AQUI_EM_LINHA_LIMPA
 
-== Passo 1: Autenticação por Celular e Código SMS ==
-Ator -> UI: informarCelular(celular)
-UI -> Controller: solicitarCodigoSMS(celular)
-Controller -> Codigo **: criarCodigo(celular)
-activate Codigo
-Codigo --> Controller: codigoGerado
-deactivate Codigo
-Controller --> UI: confirmarEnvioSMS()
+---
 
-Ator -> UI: inserirCodigoSMS(codigoInformado)
-UI -> Controller: validarCodigoSMS(celular, codigoInformado)
-Controller -> Codigo: validar(codigoInformado)
-activate Codigo
-Codigo --> Controller: true (validado)
-deactivate Codigo
-Controller -> AssinanteObj: autenticar()
-activate AssinanteObj
-AssinanteObj --> Controller: true
-deactivate AssinanteObj
-Controller --> UI: exibirPlanosDisponiveis()
+## 3. Diagrama de Classes de Projeto
 
-== Passo 2 e 3: Seleção de Plano e Preferências Alimentares ==
-Ator -> UI: escolherPlanoEPreferencias(idPlano, listaPreferencias)
-UI -> Controller: iniciarAssinatura(idAssinante, idPlano, listaPreferencias)
-Controller -> AssinanteObj: vincularPreferencias(listaPreferencias)
-activate AssinanteObj
-AssinanteObj --> Controller: ok
-deactivate AssinanteObj
-Controller -> AssinaturaObj **: criar(assinante, plano)
-activate AssinaturaObj
-AssinaturaObj -> PedidoObj **: criarPedidoInicial()
-AssinaturaObj --> Controller: assinaturaEmElaboracao
-deactivate AssinaturaObj
-Controller -> CardapioObj: buscarRefeicoesCompativeis(listaPreferencias)
-activate CardapioObj
-CardapioObj --> Controller: catalogoFiltrado
-deactivate CardapioObj
-Controller --> UI: exibirCardapioPersonalizado(catalogoFiltrado, limitePlano)
+O Diagrama de Classes de Projeto consolida as classes de domínio refinadas, as novas classes de projeto identificadas a partir do Diagrama de Sequência (`TelaAssinatura <<Fronteira>>`, `OperadoraCartao <<Fronteira>>`, `CtrlAssinatura <<Controller>>`, `CatalogoRefeicoes <<Collection>>`, `ColecaoItensPedido <<Collection>>`), a hierarquia de herança de `Refeicao` e o mapeamento exato de todos os métodos das mensagens.
 
-== Passo 4: Montagem do Cardápio (Prato Principal, Acompanhamento, Sobremesa) ==
-loop Enquanto totalSelecionado < limiteRefeicoesPlano
-    Ator -> UI: selecionarRefeicao(idRefeicao, quantidade)
-    UI -> Controller: adicionarItemAoPedido(idRefeicao, quantidade)
-    Controller -> PedidoObj: adicionarItem(refeicao, quantidade)
-    activate PedidoObj
-    PedidoObj -> ItemObj **: criar(refeicao, quantidade)
-    activate ItemObj
-    ItemObj -> ItemObj: calcularSubtotalPorcoes()
-    ItemObj --> PedidoObj: itemCriado
-    deactivate ItemObj
-    PedidoObj -> PedidoObj: validarLimiteRefeicoes(limitePlano)
-    PedidoObj --> Controller: saldoRestanteAtualizado
-    deactivate PedidoObj
-    Controller --> UI: atualizarBarraProgresso(saldoRestanteAtualizado)
-end
+ARRASTE_A_IMAGEM_4_PNG_AQUI_EM_LINHA_LIMPA
 
-== Passo 5: Resumo do Pedido e Endereço de Entrega ==
-Ator -> UI: informarEnderecoEntrega(logradouro, numero, complemento, bairro, cidade, uf, cep)
-UI -> Controller: definirEnderecoEntrega(dadosEndereco)
-Controller -> EnderecoObj **: criar(dadosEndereco)
-activate EnderecoObj
-EnderecoObj -> EnderecoObj: validarCEP()
-EnderecoObj --> Controller: enderecoValido
-deactivate EnderecoObj
-Controller -> AssinaturaObj: vincularEndereco(enderecoValido)
-activate AssinaturaObj
-AssinaturaObj -> AssinaturaObj: calcularValorTotal()
-AssinaturaObj --> Controller: resumoAssinatura
-deactivate AssinaturaObj
-Controller --> UI: exibirResumoParaPagamento(resumoAssinatura)
+---
 
-== Passo 6 e 7: Pagamento, Autorização Externa e Confirmação ==
-Ator -> UI: confirmarPagamento(numeroCartao, nomeTitular, validade)
-UI -> Controller: processarPagamentoAssinatura(numeroCartao, nomeTitular, validade)
-Controller -> CartaoObj **: criar(numeroCartao, nomeTitular, validade)
-activate CartaoObj
-CartaoObj -> CartaoObj: validarDadosCartao()
-CartaoObj --> Controller: cartaoValido
-deactivate CartaoObj
+## 4. Matriz de Rastreabilidade e Mapeamento (Critérios de Avaliação da N2)
 
-Controller -> PagamentoObj **: criar(valorTotal, cartaoValido)
-activate PagamentoObj
-Controller -> Operadora: autorizarTransacao(pagamento)
-activate Operadora
-Operadora --> Controller: true (Autorizado)
-deactivate Operadora
+A tabela abaixo demonstra a rastreabilidade 1:1 entre os estímulos/mensagens do Diagrama de Sequência e os métodos declarados no Diagrama de Classes de Projeto:
 
-Controller -> PagamentoObj: confirmarAutorizacao()
-PagamentoObj --> Controller: statusAutorizado
-deactivate PagamentoObj
-
-Controller -> PedidoObj: aprovarPedido()
-activate PedidoObj
-PedidoObj --> Controller: statusAprovado
-deactivate PedidoObj
-
-Controller -> AssinaturaObj: ativarAssinatura()
-activate AssinaturaObj
-AssinaturaObj -> AssinaturaObj: gerarProtocoloEPrevisaoEntrega()
-AssinaturaObj --> Controller: protocoloGerado
-deactivate AssinaturaObj
-
-Controller -> Repo: salvar(assinatura)
-activate Repo
-Repo --> Controller: confirmacaoPersistencia
-deactivate Repo
-
-Controller --> UI: retornarConfirmacaoSucesso(protocoloGerado, previsaoPrimeiraEntrega)
-UI --> Ator: exibirTelaSucesso(protocoloGerado, previsaoPrimeiraEntrega)
-
-@enduml
+| Nº (Seq.) | Mensagem no Diagrama de Sequência | Objeto / Classe Destino | Estereótipo | Método Mapeado no Diagrama de Classes de Projeto |
+| :---: | :--- | :--- | :---: | :--- |
+| 1, 8, 14, 25, 36, 43 | Estímulos do Ator (`informarCelular`, `inserirCodigoSMS`, `escolherPlanoEPreferencias`, `addRefeicao`, `informarEndereco`, `confirmarPagamento`) | `viewAssinatura : TelaAssinatura` | `<<Fronteira>>` | `+ informarCelular(...)`, `+ inserirCodigoSMS(...)`, `+ escolherPlanoEPreferencias(...)`, `+ addRefeicao(...)`, `+ informarEndereco(...)`, `+ confirmarPagamento(...)` |
+| 2 | `solicitarCodigoSMS(celular)` | `ctrlAssinatura : CtrlAssinatura` | `<<Controller>>` | `+ solicitarCodigoSMS(celular: String): void` |
+| 3 | `buscarPorCelular(celular)` | `a : Assinante` | `<<Entidade>>` | `+ buscarPorCelular(celular: String): Assinante` |
+| 5 | `<<create>> criarCodigo(celular)` | `c : CodigoConfirmacao` | `<<Entidade>>` | `+ criarCodigo(celular: String): CodigoConfirmacao` |
+| 9 | `ok := validarCodigoSMS(celular, codigoInformado)` | `ctrlAssinatura : CtrlAssinatura` | `<<Controller>>` | `+ validarCodigoSMS(celular: String, codigoInformado: String): Boolean` |
+| 10 | `validado := validar(codigoInformado)` | `c : CodigoConfirmacao` | `<<Entidade>>` | `+ validar(codigoInformado: String): Boolean` |
+| 12 | `autenticar()` | `a : Assinante` | `<<Entidade>>` | `+ autenticar(): Boolean` |
+| 15 | `iniciarAssinatura(idPlano, listaPref)` | `ctrlAssinatura : CtrlAssinatura` | `<<Controller>>` | `+ iniciarAssinatura(idPlano: String, listaPref: List<PreferenciaAlimentar>): void` |
+| 16 | `vincularPreferencias(listaPref)` | `a : Assinante` | `<<Entidade>>` | `+ vincularPreferencias(listaPref: List<PreferenciaAlimentar>): void` |
+| 17 | `pl := buscarPlano(idPlano)` | `pl : Plano` | `<<Entidade>>` | `+ buscarPlano(idPlano: String): Plano` |
+| 19 | `<<create>> criar(a, pl)` | `as : Assinatura` | `<<Entidade>>` | `+ criar(a: Assinante, pl: Plano): Assinatura` |
+| 20 | `<<create>> criarPedidoInicial()` | `pe : Pedido` | `<<Entidade>>` | `+ criarPedidoInicial(): Pedido` |
+| 21 | `catalogo := buscarCompativeis(listaPref)` | `ca : Cardapio` | `<<Entidade>>` | `+ buscarCompativeis(listaPref: List<PreferenciaAlimentar>): List<Refeicao>` |
+| 22 | `filtrarPorPreferencias(listaPref)` | `: Refeicao (CatalogoRefeicoes)` | `<<Collection>>` | `+ filtrarPorPreferencias(listaPref: List<PreferenciaAlimentar>): List<Refeicao>` |
+| 23 | `compativel := verificarCompatibilidade(listaPref)` | `r : Refeicao` | `<<Entidade>>` | `+ verificarCompatibilidade(listaPref: List<PreferenciaAlimentar>): Boolean` |
+| 26 | `addRefeicao(idRefeicao, qtde)` | `ctrlAssinatura : CtrlAssinatura` | `<<Controller>>` | `+ addRefeicao(idRefeicao: String, qtde: Integer): void` |
+| 27 | `r := buscarRefeicao(idRefeicao)` | `: Refeicao (CatalogoRefeicoes)` | `<<Collection>>` | `+ buscarRefeicao(idRefeicao: String): Refeicao` |
+| 29 | `saldo := adicionarItem(r, qtde)` | `pe : Pedido` | `<<Entidade>>` | `+ adicionarItem(r: Refeicao, qtde: Integer): Integer` |
+| 30 | `<<create>> criar(r, qtde)` | `ip : ItemPedido` | `<<Entidade>>` | `+ criar(r: Refeicao, qtde: Integer): ItemPedido` |
+| 31 | `calcularSubtotalPorcoes()` | `ip : ItemPedido` | `<<Entidade>>` | `+ calcularSubtotalPorcoes(): Integer` |
+| 33 | `add(ip)` | `: ItemPedido (ColecaoItensPedido)` | `<<Collection>>` | `+ add(ip: ItemPedido): Boolean` |
+| 34 | `validarLimiteRefeicoes(limitePlano)` | `pe : Pedido` | `<<Entidade>>` | `+ validarLimiteRefeicoes(limitePlano: Integer): Integer` |
+| 37 | `definirEnderecoEntrega(dadosEndereco)` | `ctrlAssinatura : CtrlAssinatura` | `<<Controller>>` | `+ definirEnderecoEntrega(dadosEndereco: Map): void` |
+| 38 | `<<create>> criar(dadosEndereco)` | `en : Endereco` | `<<Entidade>>` | `+ criar(dadosEndereco: Map): Endereco` |
+| 39 | `cepValido := validarCEP()` | `en : Endereco` | `<<Entidade>>` | `+ validarCEP(): Boolean` |
+| 40 | `vincularEndereco(en)` | `as : Assinatura` | `<<Entidade>>` | `+ vincularEndereco(en: Endereco): void` |
+| 41 | `valorTotal := calcularValorTotal()` | `as : Assinatura` | `<<Entidade>>` | `+ calcularValorTotal(): Double` |
+| 44 | `processarPagamento(numero, titular, validade)` | `ctrlAssinatura : CtrlAssinatura` | `<<Controller>>` | `+ processarPagamento(numero: String, titular: String, validade: String): void` |
+| 45 | `<<create>> criar(numero, titular, validade)` | `cc : CartaoCredito` | `<<Entidade>>` | `+ criar(numero: String, titular: String, validade: String): CartaoCredito` |
+| 46 | `validarDadosCartao()` | `cc : CartaoCredito` | `<<Entidade>>` | `+ validarDadosCartao(): Boolean` |
+| 48 | `<<create>> criar(valorTotal, cc)` | `pg : Pagamento` | `<<Entidade>>` | `+ criar(valorTotal: Double, cc: CartaoCredito): Pagamento` |
+| 50 | `autorizado := autorizarTransacao(pg)` | `opCartao : OperadoraCartao` | `<<Fronteira>>` | `+ autorizarTransacao(pg: Pagamento): Boolean` |
+| 52 | `confirmarAutorizacao()` / `registarRecusa()` | `pg : Pagamento` | `<<Entidade>>` | `+ confirmarAutorizacao(): void` / `+ registarRecusa(): void` |
+| 53 | `aprovarPedido()` | `pe : Pedido` | `<<Entidade>>` | `+ aprovarPedido(): void` |
+| 54 | `protocolo := ativarAssinatura()` | `as : Assinatura` | `<<Entidade>>` | `+ ativarAssinatura(): String` |
+| 55 | `gerarProtocoloEPrevisaoEntrega()` | `as : Assinatura` | `<<Entidade>>` | `+ gerarProtocoloEPrevisaoEntrega(): void` |
