@@ -23,7 +23,7 @@ Esta documentação apresenta o **Diagrama de Sequência** e o **Diagrama de Cla
    * **Novas Classes e Atributos do Domínio:** Inclusão formal da classe `CodigoConfirmacao` (com atributos de controlo do SMS) e do atributo `-valor: Double` na classe `Pagamento`.
    * **Multiplicidades e Composição/Agregação:** Ajuste de `Assinatura` (`*`) → `Endereco` (`1`) e `Assinatura` (`1`) *→ `Pedido` (`1..*`), aplicando **Composição** (`*-->`) em `Pedido`–`ColecaoItensPedido`–`ItemPedido` e **Agregação** (`o-->`) em `Cardapio`–`CatalogoRefeicoes`–`Refeicao`.
 
-<img width="2147" height="1370" alt="img1plantum" src="https://github.com/user-attachments/assets/afd9104c-b9fa-41c5-a780-e6273df0ec01" />
+![img1plantum](https://github.com/user-attachments/assets/afd9104c-b9fa-41c5-a780-e6273df0ec01)
 
 
 ---
