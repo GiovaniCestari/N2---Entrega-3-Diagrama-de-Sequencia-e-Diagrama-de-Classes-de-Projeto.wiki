@@ -3,7 +3,9 @@
 **Sistema:** Plataforma "Minha Refeição"  
 **Cenário de Uso:** Assinar Plano de Refeições  
 **Disciplina:** Projeto de Software (Ciência da Computação - Universidade Presbiteriana Mackenzie)  
-**Integrantes:** Giovani de Oliveira Cestari Ra: 10738542. / Guilherme Ruotolo da Costa Ra: 10736376. / Julio Cesar Nunes Mechi Ra: 10737836.
+Integrantes: Giovani de Oliveira Cestari Ra: 10738542. 
+ Guilherme Ruotolo da Costa Ra: 10736376.
+Julio Cesar Nunes Mechi Ra: 10737836.
 ---
 
 ## 1. Introdução e Escopo da N2
