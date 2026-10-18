@@ -74,7 +74,7 @@ UIPayment --> Ator: Exibe tela de confirmação, protocolo e previsão (D+3)
 Evoluindo a modelagem estrutural anterior, o Diagrama de Classes de Projeto introduz as novas classes estruturais exigidas para a arquitetura em camadas (Controladores e Serviços), exibe a tipagem forte via Enums, aplica corretamente a Composição estrutural (*-->) entre Assinatura e Item do Pedido, e consolida os métodos mapeados diretamente a partir das mensagens do Diagrama de Sequência.
 
 Código PlantUML do Diagrama de Classes de Projeto
-@startuml
+```@startuml
 skinparam classAttributeIconSize 0
 skinparam monochrome true
 hide circle
@@ -192,7 +192,7 @@ ItemPedido "*" --> "1" Refeicao : referente a >
 Refeicao "*" --> "1..*" PreferenciaAlimentar : compatível com >
 
 @enduml
-
+```
 PlantUml:
 <img width="970" height="811" alt="image" src="https://github.com/user-attachments/assets/65d7c88b-f4fc-462b-8e10-d94646074616" />
 
