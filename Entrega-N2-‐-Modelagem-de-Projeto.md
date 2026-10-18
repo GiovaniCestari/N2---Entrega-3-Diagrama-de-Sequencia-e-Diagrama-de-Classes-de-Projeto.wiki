@@ -23,7 +23,7 @@ Esta documentação apresenta o **Diagrama de Sequência** e o **Diagrama de Cla
    * **Novas Classes e Atributos do Domínio:** Inclusão formal da classe `CodigoConfirmacao` (com atributos de controlo do SMS) e do atributo `-valor: Double` na classe `Pagamento`.
    * **Multiplicidades e Composição/Agregação:** Ajuste de `Assinatura` (`*`) → `Endereco` (`1`) e `Assinatura` (`1`) *→ `Pedido` (`1..*`), aplicando **Composição** (`*-->`) em `Pedido`–`ColecaoItensPedido`–`ItemPedido` e **Agregação** (`o-->`) em `Cardapio`–`CatalogoRefeicoes`–`Refeicao`.
 
-![img1plantum](https://github.com/user-attachments/assets/afd9104c-b9fa-41c5-a780-e6273df0ec01)
+
 
 
 ---
@@ -34,15 +34,18 @@ Para garantir máxima nitidez visual na Wiki sem perda de resolução, o quadro 
 
 ### 2.1. Parte 1 — Autenticação SMS, Seleção de Plano, Preferências e Filtro na Coleção (Passos 1 a 24)
 
-ARRASTE_A_IMAGEM_1_PNG_AQUI_EM_LINHA_LIMPA
+![img1plantum](https://github.com/user-attachments/assets/afd9104c-b9fa-41c5-a780-e6273df0ec01)
 
 ### 2.2. Parte 2 — Montagem do Cardápio (`loop` + `<<Collection>>`) e Endereço de Entrega (Passos 25 a 42)
 
-ARRASTE_A_IMAGEM_2_PNG_AQUI_EM_LINHA_LIMPA
+![plantumimg2](https://github.com/user-attachments/assets/f397627d-73db-4acb-8b54-6a57f9641e9f)
 
 ### 2.3. Parte 3 — Pagamento, Autorização na Operadora (`alt`) e Confirmação (Passos 43 a 58)
 
-ARRASTE_A_IMAGEM_3_PNG_AQUI_EM_LINHA_LIMPA
+
+![plantumimg2](https://github.com/user-attachments/assets/f397627d-73db-4acb-8b54-6a57f9641e9f)
+
+
 
 ---
 
@@ -50,7 +53,8 @@ ARRASTE_A_IMAGEM_3_PNG_AQUI_EM_LINHA_LIMPA
 
 O Diagrama de Classes de Projeto consolida as classes de domínio refinadas, as novas classes de projeto identificadas a partir do Diagrama de Sequência (`TelaAssinatura <<Fronteira>>`, `OperadoraCartao <<Fronteira>>`, `CtrlAssinatura <<Controller>>`, `CatalogoRefeicoes <<Collection>>`, `ColecaoItensPedido <<Collection>>`), a hierarquia de herança de `Refeicao` e o mapeamento exato de todos os métodos das mensagens.
 
-ARRASTE_A_IMAGEM_4_PNG_AQUI_EM_LINHA_LIMPA
+<img width="1666" height="1049" alt="img3plantum" src="https://github.com/user-attachments/assets/04a91859-c49d-4574-930c-902c7822818f" />
+
 
 ---
 
