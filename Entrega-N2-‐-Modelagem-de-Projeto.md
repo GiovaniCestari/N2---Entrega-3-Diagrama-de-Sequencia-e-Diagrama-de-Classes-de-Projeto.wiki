@@ -26,7 +26,7 @@ Para garantir total rigor técnico com o padrão UML e atender integralmente aos
 
 O diagrama de sequência abaixo detalha cronologicamente os estímulos gerados pelo ator `Assinante`, a recepção pela classe de fronteira (`TelaAssinaturaUI`), a coordenação realizada pelo controlador (`AssinaturaController`) e a distribuição de mensagens entre todos os objetos de domínio e serviços externos.
 
-<img width="1990" height="1917" alt="image" src="https://github.com/user-attachments/assets/d5339f81-5093-4dd6-bc36-804a9a20ac6e" />
+<img width="2258" height="1298" alt="image" src="https://github.com/user-attachments/assets/d81ca841-2755-4ab6-b66e-3b2c0dd2ca00" />
 
 
 ### Detalhamento dos Estímulos e Troca de Mensagens por Etapa:
